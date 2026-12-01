@@ -1,6 +1,8 @@
 package jar
 
 import (
+	"archive/zip"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -27,6 +29,43 @@ func TestJar(t *testing.T) {
 	err = New(jarPath)
 	if err != nil {
 		t.Error("failed to read jar:", err)
+	}
+}
+
+func createJar(contentPath string, jarPath string) error {
+	jarFile, err := os.Create(jarPath)
+	if err != nil {
+		return err
+	}
+	defer jarFile.Close()
+
+	jarFileWriter := zip.NewWriter(jarFile)
+	defer jarFileWriter.Close()
+
+	contentRoot, err := os.OpenRoot(contentPath)
+	if err != nil {
+		return err
+	}
+	defer contentRoot.Close()
+
+	err = jarFileWriter.AddFS(contentRoot.FS())
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func TestCreateJar(t *testing.T) {
+	jarContentPath := filepath.Join("testdata", "vendor-jar")
+	fmt.Printf("JAR content path: %s\n", jarContentPath)
+
+	jarPath := filepath.Join(t.TempDir(), filepath.Base(jarContentPath)) + ".jar"
+	fmt.Printf("JAR path: %s\n", jarPath)
+
+	err := createJar(jarContentPath, jarPath)
+	if err != nil {
+		t.Fatal("JAR creation failed:", err)
 	}
 }
 
