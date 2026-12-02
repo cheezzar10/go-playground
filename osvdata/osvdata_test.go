@@ -2,7 +2,10 @@ package osvdata
 
 import (
 	"archive/zip"
+	"errors"
+	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -24,7 +27,30 @@ func WriteZipEntry(dataFilePath string, zipEntryWriter io.Writer) error {
 	return nil
 }
 
+func isExist(path string) bool {
+	_, err := os.Stat(path)
+	fmt.Printf("error type: %T(%s)\n", err, err)
+	wrappedErr := errors.Unwrap(err)
+	if errors.Is(wrappedErr, os.ErrNotExist) {
+		fmt.Println("wrapped ErrNotExist")
+	}
+	if pathErr, ok := err.(*fs.PathError); ok {
+		cause := pathErr.Unwrap()
+		fmt.Printf("wrapped err: %s\n", cause)
+		if errors.Is(cause, os.ErrNotExist) {
+			fmt.Println("cause ErrNotExist")
+		}
+	}
+	if os.IsNotExist(err) {
+		fmt.Println("file not exist")
+		return false
+	}
+
+	return true
+}
+
 func TestDataFeed(t *testing.T) {
+	isExist("testdat")
 	files, err := filepath.Glob(filepath.Join("testdata", "*.json"))
 	if err != nil {
 		t.Fatal("glob testdata:", err)
